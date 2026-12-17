@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Listen Back">
+<meta name="apple-mobile-web-app-title" content="Poss TTS">
 <meta name="theme-color" content="#f2f0ea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101412" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="icon.png">
-<title>Listen Back</title>
+<title>Poss TTS</title>
 <style>
 :root{--bg:#f2f0ea;--card:#fff;--ink:#1c2320;--mute:#646d68;--line:#dedbd2;--acc:#23785c;--onacc:#fff;--acc2:#e1efe8;--hi:#fbe9a9}
 @media (prefers-color-scheme:dark){:root{--bg:#101412;--card:#1a201d;--ink:#e8ece9;--mute:#9aa39d;--line:#2c3430;--acc:#4fc79c;--onacc:#06130e;--acc2:#1d3a2f;--hi:#463d17}}
@@ -51,7 +51,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #mini{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;background:var(--acc);color:var(--onacc);border-radius:16px;padding:10px 14px;max-width:696px;margin:0 auto;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 #mini span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
 </style>
-<header class="bar"><h1>Listen Back</h1>
+<header class="bar"><h1>Poss TTS</h1>
 <button class="ib" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <main>
@@ -508,7 +508,7 @@ window.addEventListener('pagehide', savePos);
 /* ---------- lock screen controls ---------- */
 function meta() {
   if (!('mediaSession' in navigator) || !cur) return;
-  try { navigator.mediaSession.metadata = new MediaMetadata({ title: cur.ch.title, artist: vName(S.voice).split(' (')[0], album: 'Listen Back', artwork: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {}
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: cur.ch.title, artist: vName(S.voice).split(' (')[0], album: 'Poss TTS', artwork: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {}
 }
 function posState() {
   try { if (navigator.mediaSession && au.duration) navigator.mediaSession.setPositionState({ duration: au.duration, playbackRate: au.playbackRate || 1, position: Math.min(au.currentTime, au.duration) }); } catch (e) {}
