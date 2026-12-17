@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Listen Back">
+<meta name="theme-color" content="#f2f0ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101412" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Listen Back</title>
+<style>
+:root{--bg:#f2f0ea;--card:#fff;--ink:#1c2320;--mute:#646d68;--line:#dedbd2;--acc:#23785c;--onacc:#fff;--acc2:#e1efe8;--hi:#fbe9a9}
+@media (prefers-color-scheme:dark){:root{--bg:#101412;--card:#1a201d;--ink:#e8ece9;--mute:#9aa39d;--line:#2c3430;--acc:#4fc79c;--onacc:#06130e;--acc2:#1d3a2f;--hi:#463d17}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar h1{font-size:20px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:12px;background:var(--acc);color:var(--onacc);font-weight:600}
+.btn.alt{background:var(--acc2);color:var(--ink)}
+.btn.warn{background:transparent;color:#d0453a;border:1px solid currentColor}
+.note{font-size:14px;color:var(--mute);margin:0}
+.pbar{height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<audio id="au" preload="auto" playsinline></audio>
+<audio id="tau" playsinline></audio>
+
+<!-- ============ LIBRARY ============ -->
+<section id="lib">
+<style>
+#lib main{padding:16px 16px calc(110px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;display:grid;gap:12px}
+#addBtn{width:100%}
+.ch{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.ch b{display:block;font-size:17px;font-weight:600}
+.ch small{color:var(--mute);font-size:14px}
+.ch .pbar{margin-top:10px}
+.empty{text-align:center;color:var(--mute);padding:40px 12px}
+#mini{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;background:var(--acc);color:var(--onacc);border-radius:16px;padding:10px 14px;max-width:696px;margin:0 auto;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#mini span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
+</style>
+<header class="bar"><h1>Listen Back</h1>
+<button class="ib" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+<main>
+<button class="btn" id="addBtn">+ Add chapter</button>
+<p class="note" id="usage"></p>
+<div id="list"></div>
+</main>
+<button id="mini" hidden><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span id="miniT"></span><span style="flex:none">Open</span></button>
+</section>
+
+<!-- ============ PLAYER ============ -->
+<section id="player" hidden>
+<style>
+#text{padding:20px 22px calc(250px + env(safe-area-inset-bottom));max-width:680px;margin:0 auto;font:19px/1.65 Georgia,"Times New Roman",serif}
+#text p{margin:0 -8px 1em;padding:4px 8px;border-radius:8px;transition:background .25s}
+#text p.on{background:var(--hi)}
+#text p.brk{text-align:center;color:var(--mute)}
+#ctl{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:8px 16px calc(10px + env(safe-area-inset-bottom))}
+#ctl>div{max-width:560px;margin:0 auto}
+#seek{padding:0;border:0;background:transparent;accent-color:var(--acc);height:30px}
+.times{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:-4px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:6px}
+.row .ib{width:52px;height:52px}
+.row .ib svg{width:28px;height:28px}
+#play{width:68px;height:68px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center;flex:none}
+#play svg{width:32px;height:32px;fill:currentColor;stroke:none}
+.r3{justify-content:center;gap:8px;flex-wrap:wrap}
+.chip{min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);font-size:15px;font-variant-numeric:tabular-nums}
+.chip.on{background:var(--acc2);border-color:var(--acc)}
+#gen{display:grid;gap:10px;padding:10px 0 4px}
+#genMsg{font-size:15px}
+</style>
+<header class="bar">
+<button class="ib" id="backBtn" aria-label="Back to chapters"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+<h1 id="pTitle"></h1>
+<button class="ib" id="editBtn" aria-label="Edit chapter"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+</header>
+<article id="text"></article>
+<div id="ctl"><div>
+ <div id="gen" hidden>
+  <div id="genMsg"></div>
+  <div class="pbar" id="genP"><i id="genBar"></i></div>
+  <button class="btn alt" id="retry" hidden>Try again</button>
+ </div>
+ <div id="pctl">
+  <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Position in chapter">
+  <div class="times"><span id="tCur">0:00</span><span id="tPara"></span><span id="tDur">0:00</span></div>
+  <div class="row">
+   <button class="ib" id="prevP" aria-label="Previous paragraph"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 6l-8 6 8 6z"/></svg></button>
+   <button class="ib" id="b15" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.5" font-size="8" text-anchor="middle" fill="currentColor" stroke="none" font-family="-apple-system,sans-serif" font-weight="700">15</text></svg></button>
+   <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="playI"><path d="M8 5v14l11-7z"/></svg></button>
+   <button class="ib" id="f15" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.5" font-size="8" text-anchor="middle" fill="currentColor" stroke="none" font-family="-apple-system,sans-serif" font-weight="700">15</text></svg></button>
+   <button class="ib" id="nextP" aria-label="Next paragraph"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 6l8 6-8 6z"/></svg></button>
+  </div>
+  <div class="row r3">
+   <button class="chip" id="spdBtn">1×</button>
+   <button class="chip" id="slpBtn">Sleep</button>
+   <button class="chip on" id="follow" aria-pressed="true">Follow text</button>
+  </div>
+ </div>
+</div></div>
+</section>
+
+<!-- ============ DIALOGS ============ -->
+<style>
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:18px;display:grid;gap:14px}
+.dlg h2{margin:0;font-size:19px}
+.dlg label{display:grid;gap:5px;font-size:14px;color:var(--mute)}
+.dlg textarea{min-height:38vh;resize:vertical;font-family:Georgia,serif;line-height:1.5}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btns .btn{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.big{font-size:34px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.chk{display:flex!important;align-items:center;gap:10px;color:var(--ink)!important;font-size:16px!important}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+#speedR{padding:0;border:0;background:transparent;accent-color:var(--acc);height:34px}
+.err{color:#d0453a;font-size:15px;margin:0}
+.dlg a{color:var(--acc)}
+</style>
+
+<dialog id="dAdd"><div class="dlg">
+ <h2 id="addH">Add chapter</h2>
+ <label>Title<input id="aTitle" autocomplete="off" placeholder="Chapter 1"></label>
+ <label>Chapter text<textarea id="aText" placeholder="Paste your chapter here"></textarea></label>
+ <button class="btn alt" id="fileBtn">Import from file (.docx, .txt)</button>
+ <input type="file" id="file" accept=".txt,.md,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
+ <p class="note">Pick several files at once to add them all as separate chapters.</p>
+ <p class="err" id="aErr" hidden></p>
+ <div class="btns"><button class="btn alt" id="aCancel">Cancel</button><button class="btn" id="aSave">Save</button></div>
+ <button class="btn warn" id="aDel" hidden>Delete this chapter</button>
+</div></dialog>
+
+<dialog id="dSet"><div class="dlg">
+ <h2>Settings</h2>
+ <p class="err" id="sMsg" hidden></p>
+ <label>Azure Speech key<input id="sKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste KEY 1 here"></label>
+ <label>Region<input id="sRegion" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="eastus"></label>
+ <label>Narrator<select id="sVoice"></select></label>
+ <button class="btn alt" id="sTest">Test this voice</button>
+ <label class="chk"><input type="checkbox" id="sFollow">Scroll the text to follow the narrator</label>
+ <p class="note" id="sUsage"></p>
+ <div class="btns"><button class="btn" id="sSave">Save</button></div>
+ <button class="btn warn" id="sClear">Delete saved audio (keeps chapters)</button>
+ <p class="note">Your key, chapters and audio stay on this phone only. Get a free key at <a href="https://portal.azure.com" target="_blank" rel="noopener">portal.azure.com</a> (create a Speech resource on the Free F0 tier).</p>
+</div></dialog>
+
+<dialog id="dSpd"><div class="dlg">
+ <h2>Speed</h2>
+ <div class="big" id="spdBig">1.00×</div>
+ <input type="range" id="speedR" min="0.5" max="3" step="0.05" value="1" aria-label="Speed">
+ <div class="chips" id="spdChips"></div>
+ <div class="btns"><button class="btn" id="spdDone">Done</button></div>
+</div></dialog>
+
+<dialog id="dSlp"><div class="dlg">
+ <h2>Sleep timer</h2>
+ <p class="note" id="slpNote">Pause playback after:</p>
+ <div class="chips" id="slpChips"></div>
+ <div class="btns"><button class="btn alt" id="slpDone">Close</button></div>
+</div></dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const SILENT = 'data:audio/wav;base64,UklGRgQCAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YeABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+const VOICES = [
+  ['en-US-BrianMultilingualNeural','Brian (US, multilingual)'],
+  ['en-US-AndrewMultilingualNeural','Andrew (US, multilingual)'],
+  ['en-US-AvaMultilingualNeural','Ava (US, multilingual)'],
+  ['en-US-EmmaMultilingualNeural','Emma (US, multilingual)'],
+  ['en-GB-RyanNeural','Ryan (UK)'],
+  ['en-GB-SoniaNeural','Sonia (UK)']
+];
+const FREE = 500000;
+const MAXC = 2800;
+
+/* ---------- small storage helpers ---------- */
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const S = Object.assign({ key:'', region:'eastus', voice:VOICES[0][0], speed:1, follow:true }, load('lb.settings') || {});
+const saveS = () => save('lb.settings', S);
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+let dbp = null;
+function db() {
+  if (!dbp) dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('listenback', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('chapters', { keyPath:'id' }); d.createObjectStore('audio', { keyPath:'id' }); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbp;
+}
+async function tx(store, mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(store, mode);
+    const req = fn(t.objectStore(store));
+    t.oncomplete = () => res(req ? req.result : undefined);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error);
+  });
+}
+const getAll = s => tx(s, 'readonly', o => o.getAll());
+const get = (s, id) => tx(s, 'readonly', o => o.get(id));
+const put = (s, v) => tx(s, 'readwrite', o => o.put(v));
+const del = (s, id) => tx(s, 'readwrite', o => o.delete(id));
+const clearStore = s => tx(s, 'readwrite', o => o.clear());
+
+/* ---------- text helpers ---------- */
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+const paras = t => String(t).replace(/\r/g,'').split(/\n+/).map(s => s.replace(/\s+/g,' ').trim()).filter(Boolean);
+const isBreak = p => !/[\p{L}\p{N}]/u.test(p);
+const words = t => (String(t).match(/\S+/g) || []).length;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = String(s%60).padStart(2,'0'); return h ? h + ':' + String(m).padStart(2,'0') + ':' + x : m + ':' + x; };
+const vName = v => (VOICES.find(x => x[0] === v) || [v, v])[1];
+function hash(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+const audioHash = ch => hash(S.voice + '|' + ch.text);
+
+/* ---------- usage meter ---------- */
+const monthKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1); };
+function usage() { const u = load('lb.usage'); return u && u.m === monthKey() ? u.c : 0; }
+function addUsage(n) { save('lb.usage', { m: monthKey(), c: usage() + n }); }
+const usageText = () => `This month: ${usage().toLocaleString()} of ${FREE.toLocaleString()} free characters used.`;
+
+/* ---------- Azure ---------- */
+function httpMsg(st) {
+  if (st === 401 || st === 403) return "Azure didn't accept your key. Check the key and region in Settings.";
+  if (st === 429) return "Azure's free tier is busy, or this month's free characters are used up. Try again in a minute.";
+  if (st === 400) return "Azure couldn't read part of this text.";
+  return 'Azure returned error ' + st + '.';
+}
+function ssml(items, voice) {
+  const lang = voice.slice(0, 5);
+  const body = items.map(it => it.text ? '<p>' + esc(it.text) + '</p>' : '<break time="1200ms"/>').join('');
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${lang}"><voice name="${voice}">${body}</voice></speak>`;
+}
+async function synthREST(x) {
+  const r = await fetch(`https://${S.region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+    method: 'POST',
+    headers: { 'Ocp-Apim-Subscription-Key': S.key, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3' },
+    body: x
+  });
+  if (!r.ok) { const e = new Error(httpMsg(r.status)); e.status = r.status; throw e; }
+  return new Uint8Array(await r.arrayBuffer());
+}
+function loadScript(urls) {
+  return urls.reduce((p, u) => p.catch(() => new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+  })), Promise.reject());
+}
+async function loadSDK() {
+  if (window.SpeechSDK) return;
+  await loadScript(['https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js']);
+}
+function synthSDK(x) {
+  return new Promise((res, rej) => {
+    const SDK = window.SpeechSDK;
+    const c = SDK.SpeechConfig.fromSubscription(S.key, S.region);
+    c.speechSynthesisOutputFormat = SDK.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3;
+    const s = new SDK.SpeechSynthesizer(c, null);
+    s.speakSsmlAsync(x, r => {
+      s.close();
+      if (r.reason === SDK.ResultReason.SynthesizingAudioCompleted) res(new Uint8Array(r.audioData));
+      else { const d = r.errorDetails || ''; const e = new Error(/401|403|auth/i.test(d) ? httpMsg(401) : /429|throttl|quota/i.test(d) ? httpMsg(429) : 'Azure error: ' + d); if (/429|throttl/i.test(d)) e.status = 429; rej(e); }
+    }, err => { s.close(); rej(new Error('Azure error: ' + err)); });
+  });
+}
+let useSDK = false;
+async function synth(x) {
+  for (let a = 0; ; a++) {
+    try { return useSDK ? await synthSDK(x) : await synthREST(x); }
+    catch (e) {
+      if (!useSDK && !e.status) { // fetch blocked or offline: try Microsoft's own browser library
+        try { await loadSDK(); useSDK = true; continue; }
+        catch (_) { throw new Error("Couldn't reach Azure. Check your internet connection and the region in Settings."); }
+      }
+      if (e.status === 429 && a < 5) { await sleep(6000 * (a + 1)); continue; }
+      throw e;
+    }
+  }
+}
+
+/* ---------- turn a chapter into audio ---------- */
+function splitLong(t) {
+  if (t.length <= MAXC) return [t];
+  const sents = t.match(/[^.!?…]+[.!?…]+["'”’)\]]*\s*|[^.!?…]+$/g) || [t];
+  const out = []; let cur = '';
+  for (const s of sents) {
+    if (cur && (cur + s).length > MAXC) { out.push(cur.trim()); cur = ''; }
+    if (s.length > MAXC) { for (let i = 0; i < s.length; i += MAXC) out.push(s.slice(i, i + MAXC)); continue; }
+    cur += s;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+function buildChunks(ps) {
+  const chunks = []; let cur = { items: [], len: 0 };
+  ps.forEach((t, i) => {
+    const pieces = isBreak(t) ? [null] : splitLong(t);
+    for (const piece of pieces) {
+      const len = piece ? piece.length : 20;
+      if (cur.items.length && cur.len + len > MAXC) { chunks.push(cur); cur = { items: [], len: 0 }; }
+      cur.items.push({ p: i, text: piece, w: piece ? piece.length + 10 : 22 });
+      cur.len += len;
+    }
+  });
+  if (cur.items.length) chunks.push(cur);
+  return chunks;
+}
+async function prepare(ch) {
+  const ps = paras(ch.text);
+  const h = audioHash(ch);
+  let a = null;
+  try { a = await get('audio', ch.id); } catch (e) {}
+  if (a && a.hash === h) return { a, ps };
+  if (!S.key) { openSettings('Add your Azure key first, then open the chapter again.'); throw new Error('nokey'); }
+  const chunks = buildChunks(ps);
+  if (!chunks.length) throw new Error('This chapter has no text.');
+  const out = new Array(chunks.length);
+  let next = 0, done = 0, failed = false;
+  showGen('Preparing audio…', 0);
+  async function worker() {
+    while (!failed && next < chunks.length) {
+      const i = next++;
+      try { out[i] = await synth(ssml(chunks[i].items, S.voice)); }
+      catch (e) { failed = true; throw e; }
+      addUsage(chunks[i].items.reduce((s, it) => s + (it.text ? it.text.length : 0), 0));
+      done++;
+      showGen(`Preparing audio… part ${done} of ${chunks.length}`, done / chunks.length);
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+  const total = out.reduce((s, b) => s + b.length, 0);
+  const buf = new Uint8Array(total);
+  const starts = new Array(ps.length).fill(null);
+  let off = 0;
+  chunks.forEach((c, i) => {
+    const f0 = off / total, fr = out[i].length / total;
+    const W = c.items.reduce((s, it) => s + it.w, 0);
+    let acc = 0;
+    for (const it of c.items) { if (starts[it.p] === null) starts[it.p] = f0 + fr * acc / W; acc += it.w; }
+    buf.set(out[i], off); off += out[i].length;
+  });
+  for (let i = 0; i < starts.length; i++) if (starts[i] === null) starts[i] = i ? starts[i - 1] : 0;
+  a = { id: ch.id, hash: h, buf: buf.buffer, starts };
+  await put('audio', a);
+  ch.audioHash = h; await put('chapters', ch);
+  return { a, ps };
+}
+
+/* ---------- views ---------- */
+let cur = null; // { ch, ps, starts, hash, url, para }
+function show(v) { $('lib').hidden = v !== 'lib'; $('player').hidden = v !== 'player'; window.scrollTo(0, 0); if (v === 'lib') renderLib(); }
+async function renderLib() {
+  $('usage').textContent = usageText();
+  let chs = [];
+  try { chs = await getAll('chapters'); } catch (e) {}
+  chs.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }));
+  if (!chs.length) {
+    $('list').innerHTML = '<p class="empty">No chapters yet.<br>Tap <b>Add chapter</b> to paste one in or import a .docx file.</p>';
+  } else {
+    $('list').innerHTML = chs.map(ch => {
+      const w = words(ch.text), pos = load('lb.pos.' + ch.id);
+      const pct = pos && pos.d ? Math.min(100, Math.round(pos.t / pos.d * 100)) : 0;
+      const ready = ch.audioHash === audioHash(ch) ? ' · audio ready' : '';
+      return `<button class="ch" data-id="${esc(ch.id)}"><b>${esc(ch.title)}</b><small>${w.toLocaleString()} words · about ${Math.max(1, Math.round(w / 150))} min${ready}</small>${pct ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ''}</button>`;
+    }).join('');
+  }
+  $('mini').hidden = !(cur && !au.paused);
+  if (cur) $('miniT').textContent = cur.ch.title;
+}
+$('list').addEventListener('click', e => { const b = e.target.closest('.ch'); if (b) openChapter(b.dataset.id); });
+$('mini').addEventListener('click', () => { if (cur) { show('player'); renderText(); } });
+$('backBtn').addEventListener('click', () => { savePos(); show('lib'); });
+
+function renderText() {
+  if (!cur) return;
+  $('pTitle').textContent = cur.ch.title;
+  $('text').innerHTML = cur.ps.map((p, i) => `<p data-i="${i}"${isBreak(p) ? ' class="brk"' : ''}>${esc(p)}</p>`).join('');
+  cur.para = -1; highlight(true);
+}
+function showGen(msg, frac, err) {
+  $('gen').hidden = false; $('pctl').hidden = true;
+  $('genMsg').textContent = msg; $('genMsg').className = err ? 'err' : '';
+  $('genP').hidden = !!err; $('genBar').style.width = Math.round((frac || 0) * 100) + '%';
+  $('retry').hidden = !err;
+}
+function hideGen() { $('gen').hidden = true; $('pctl').hidden = false; }
+
+const au = $('au');
+let openingId = null;
+async function openChapter(id) {
+  const ch = await get('chapters', id);
+  if (!ch) return;
+  if (cur && cur.ch.id === id && cur.hash === audioHash(ch) && cur.ch.text === ch.text) { show('player'); renderText(); return; }
+  if (cur) { savePos(); au.pause(); }
+  openingId = id;
+  cur = { ch, ps: paras(ch.text), starts: [], hash: null, url: cur && cur.url, para: -1 };
+  show('player'); renderText();
+  try {
+    const { a, ps } = await prepare(ch);
+    if (openingId !== id) return;
+    hideGen(); loadAudio(ch, a, ps);
+  } catch (e) {
+    if (openingId !== id) return;
+    if (e.message === 'nokey') showGen('Add your Azure key in Settings first.', 0, true);
+    else showGen(e.message || 'Something went wrong.', 0, true);
+  }
+}
+$('retry').addEventListener('click', () => { if (cur) { const id = cur.ch.id; cur = null; openChapter(id); } });
+
+function loadAudio(ch, a, ps) {
+  if (cur && cur.url) URL.revokeObjectURL(cur.url);
+  const url = URL.createObjectURL(new Blob([a.buf], { type: 'audio/mpeg' }));
+  cur = { ch, ps, starts: a.starts, hash: a.hash, url, para: -1 };
+  const pos = load('lb.pos.' + ch.id);
+  au.src = url; au.load();
+  au.addEventListener('loadedmetadata', () => {
+    rate();
+    if (pos) {
+      if (pos.h === a.hash && pos.t < au.duration - 1) au.currentTime = pos.t;
+      else if (pos.h !== a.hash && pos.p != null && pos.p < ps.length) au.currentTime = startOf(pos.p);
+    }
+    tick(); highlight(true);
+  }, { once: true });
+  meta(); tick();
+}
+const startOf = i => (cur.starts[i] || 0) * (au.duration || 0);
+function paraAt(t) { let p = 0; for (let i = 0; i < cur.starts.length; i++) { if (startOf(i) <= t + 0.05) p = i; else break; } return p; }
+
+/* ---------- playback ---------- */
+function rate() { au.defaultPlaybackRate = S.speed; au.playbackRate = S.speed; au.preservesPitch = true; au.webkitPreservesPitch = true; }
+function play() { if (!cur || !cur.url) return; rate(); const p = au.play(); if (p) p.catch(() => {}); }
+function skip(s) { if (!cur || !au.duration) return; au.currentTime = Math.max(0, Math.min(au.duration - 0.2, au.currentTime + s)); tick(); }
+function goPara(i) { if (!cur || !au.duration) return; i = Math.max(0, Math.min(cur.ps.length - 1, i)); au.currentTime = startOf(i); tick(); highlight(true); }
+$('play').addEventListener('click', () => au.paused ? play() : au.pause());
+$('b15').addEventListener('click', () => skip(-15));
+$('f15').addEventListener('click', () => skip(15));
+$('prevP').addEventListener('click', () => { if (!cur) return; const p = paraAt(au.currentTime); goPara(au.currentTime - startOf(p) > 2 ? p : p - 1); });
+$('nextP').addEventListener('click', () => { if (!cur) return; goPara(paraAt(au.currentTime) + 1); });
+$('text').addEventListener('click', e => { const p = e.target.closest('p[data-i]'); if (p && cur && au.duration) { goPara(+p.dataset.i); play(); } });
+
+let dragging = false;
+$('seek').addEventListener('input', () => { dragging = true; if (au.duration) $('tCur').textContent = fmt($('seek').value / 1000 * au.duration); });
+$('seek').addEventListener('change', () => { dragging = false; if (au.duration) { au.currentTime = $('seek').value / 1000 * au.duration; highlight(true); } });
+
+let lastSave = 0, lastPos = 0;
+function tick() {
+  const d = au.duration || 0, t = au.currentTime || 0;
+  if (!dragging) { $('seek').value = d ? Math.round(t / d * 1000) : 0; $('tCur').textContent = fmt(t); }
+  $('tDur').textContent = '-' + fmt((d - t) / (S.speed || 1));
+  if (cur && cur.ps.length) $('tPara').textContent = '¶ ' + (paraAt(t) + 1) + ' / ' + cur.ps.length;
+}
+function highlight(force) {
+  if (!cur || !cur.starts.length) return;
+  const p = paraAt(au.currentTime || 0);
+  if (p === cur.para && !force) return;
+  const old = $('text').querySelector('p.on'); if (old) old.classList.remove('on');
+  const el = $('text').querySelector(`p[data-i="${p}"]`);
+  cur.para = p;
+  if (el) { el.classList.add('on'); if (S.follow && Date.now() - userScroll > 4000 && !$('player').hidden) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+}
+let userScroll = 0;
+['touchmove', 'wheel'].forEach(ev => window.addEventListener(ev, () => { userScroll = Date.now(); }, { passive: true }));
+function savePos() {
+  if (!cur || !cur.hash || !au.duration) return;
+  const t = au.currentTime;
+  save('lb.pos.' + cur.ch.id, { t: au.ended ? 0 : t, d: au.duration, h: cur.hash, p: paraAt(t) });
+}
+au.addEventListener('timeupdate', () => {
+  tick(); highlight();
+  if (Date.now() - lastSave > 3000) { lastSave = Date.now(); savePos(); }
+  if (sleepAt && Date.now() >= sleepAt) { sleepAt = 0; au.pause(); slpLabel(); }
+  if (Date.now() - lastPos > 5000) { lastPos = Date.now(); posState(); }
+});
+const playIcon = '<path d="M8 5v14l11-7z"/>', pauseIcon = '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>';
+au.addEventListener('play', () => { $('playI').innerHTML = pauseIcon; $('play').setAttribute('aria-label', 'Pause'); posState(); });
+au.addEventListener('pause', () => { $('playI').innerHTML = playIcon; $('play').setAttribute('aria-label', 'Play'); savePos(); posState(); if (!$('lib').hidden) $('mini').hidden = true; });
+au.addEventListener('ended', () => { savePos(); sleepAt = 0; slpLabel(); });
+au.addEventListener('error', () => { if (cur && cur.url) showGen("This audio couldn't be played. Tap Try again to rebuild it.", 0, true); });
+document.addEventListener('visibilitychange', savePos);
+window.addEventListener('pagehide', savePos);
+
+/* ---------- lock screen controls ---------- */
+function meta() {
+  if (!('mediaSession' in navigator) || !cur) return;
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: cur.ch.title, artist: vName(S.voice).split(' (')[0], album: 'Listen Back', artwork: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {}
+}
+function posState() {
+  try { if (navigator.mediaSession && au.duration) navigator.mediaSession.setPositionState({ duration: au.duration, playbackRate: au.playbackRate || 1, position: Math.min(au.currentTime, au.duration) }); } catch (e) {}
+}
+if ('mediaSession' in navigator) {
+  const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+  h('play', play); h('pause', () => au.pause());
+  h('seekbackward', () => skip(-15)); h('seekforward', () => skip(15));
+  h('seekto', d => { if (d && d.seekTime != null) { au.currentTime = d.seekTime; tick(); posState(); } });
+}
+
+/* ---------- speed ---------- */
+const SPEEDS = [0.75, 1, 1.15, 1.25, 1.5, 1.75, 2];
+function setSpeed(v) { S.speed = Math.round(v * 100) / 100; saveS(); rate(); $('spdBtn').textContent = S.speed + '×'; $('spdBig').textContent = S.speed.toFixed(2) + '×'; $('speedR').value = S.speed; [...$('spdChips').children].forEach(c => c.classList.toggle('on', +c.dataset.v === S.speed)); tick(); posState(); }
+$('spdChips').innerHTML = SPEEDS.map(v => `<button class="chip" data-v="${v}">${v}×</button>`).join('');
+$('spdChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) setSpeed(+c.dataset.v); });
+$('speedR').addEventListener('input', () => setSpeed(+$('speedR').value));
+$('spdBtn').addEventListener('click', () => $('dSpd').showModal());
+$('spdDone').addEventListener('click', () => $('dSpd').close());
+
+/* ---------- sleep timer ---------- */
+let sleepAt = 0;
+const SLEEPS = [0, 5, 15, 30, 45, 60];
+function slpLabel() { $('slpBtn').textContent = sleepAt ? 'Sleep ' + Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000)) + 'm' : 'Sleep'; $('slpBtn').classList.toggle('on', !!sleepAt); }
+$('slpChips').innerHTML = SLEEPS.map(m => `<button class="chip" data-m="${m}">${m ? m + ' min' : 'Off'}</button>`).join('');
+$('slpChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; const m = +c.dataset.m; sleepAt = m ? Date.now() + m * 60000 : 0; slpLabel(); $('dSlp').close(); });
+$('slpBtn').addEventListener('click', () => $('dSlp').showModal());
+$('slpDone').addEventListener('click', () => $('dSlp').close());
+setInterval(slpLabel, 30000);
+
+/* ---------- follow text ---------- */
+function setFollow(v) { S.follow = v; saveS(); $('follow').classList.toggle('on', v); $('follow').setAttribute('aria-pressed', v); $('sFollow').checked = v; if (v) { userScroll = 0; highlight(true); } }
+$('follow').addEventListener('click', () => setFollow(!S.follow));
+
+/* ---------- add / edit chapters ---------- */
+let editing = null;
+function openAdd(ch) {
+  editing = ch || null;
+  $('addH').textContent = ch ? 'Edit chapter' : 'Add chapter';
+  $('aTitle').value = ch ? ch.title : '';
+  $('aText').value = ch ? ch.text : '';
+  $('aDel').hidden = !ch; $('aErr').hidden = true;
+  $('dAdd').showModal();
+}
+$('addBtn').addEventListener('click', () => openAdd());
+$('editBtn').addEventListener('click', () => { if (cur) openAdd(cur.ch); });
+$('aCancel').addEventListener('click', () => $('dAdd').close());
+$('fileBtn').addEventListener('click', () => $('file').click());
+const aErr = m => { $('aErr').textContent = m; $('aErr').hidden = false; };
+async function readFile(f) {
+  if (/\.docx$/i.test(f.name)) {
+    if (!window.mammoth) await loadScript(['https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js', 'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js']);
+    const r = await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
+    return r.value;
+  }
+  return await f.text();
+}
+const nameOf = f => f.name.replace(/\.[^.]+$/, '');
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+$('file').addEventListener('change', async () => {
+  const files = [...$('file').files]; $('file').value = '';
+  if (!files.length) return;
+  try {
+    if (files.length === 1 && !editing) {
+      $('aText').value = await readFile(files[0]);
+      if (!$('aTitle').value.trim()) $('aTitle').value = nameOf(files[0]);
+    } else if (files.length === 1) {
+      $('aText').value = await readFile(files[0]);
+    } else {
+      for (const f of files) { const text = await readFile(f); if (text.trim()) await put('chapters', { id: newId(), title: nameOf(f), text, created: Date.now() }); }
+      $('dAdd').close(); renderLib();
+    }
+  } catch (e) { aErr("Couldn't read that file. Try a .docx or .txt file, or paste the text instead."); }
+});
+$('aSave').addEventListener('click', async () => {
+  const title = $('aTitle').value.trim() || 'Untitled chapter';
+  const text = $('aText').value;
+  if (!text.trim()) { aErr('Paste or import some text first.'); return; }
+  if (editing) {
+    const changed = editing.text !== text;
+    editing.title = title; editing.text = text; editing.updated = Date.now();
+    await put('chapters', editing);
+    $('dAdd').close();
+    if (cur && cur.ch.id === editing.id) {
+      if (changed) { savePos(); const id = editing.id; cur = null; au.pause(); openChapter(id); }
+      else { cur.ch = editing; $('pTitle').textContent = title; meta(); }
+    }
+  } else {
+    await put('chapters', { id: newId(), title, text, created: Date.now() });
+    $('dAdd').close(); renderLib();
+  }
+});
+$('aDel').addEventListener('click', async () => {
+  if (!editing || !confirm('Delete "' + editing.title + '"? This can\'t be undone.')) return;
+  const id = editing.id;
+  await del('chapters', id); try { await del('audio', id); } catch (e) {}
+  try { localStorage.removeItem('lb.pos.' + id); } catch (e) {}
+  $('dAdd').close();
+  if (cur && cur.ch.id === id) { au.pause(); au.removeAttribute('src'); cur = null; }
+  show('lib');
+});
+
+/* ---------- settings ---------- */
+$('sVoice').innerHTML = VOICES.map(v => `<option value="${v[0]}">${esc(v[1])}</option>`).join('');
+function openSettings(msg) {
+  $('sKey').value = S.key; $('sRegion').value = S.region; $('sVoice').value = S.voice; $('sFollow').checked = S.follow;
+  $('sUsage').textContent = usageText();
+  $('sMsg').textContent = msg || ''; $('sMsg').hidden = !msg;
+  if (!$('dSet').open) $('dSet').showModal();
+}
+function readSettings() {
+  S.key = $('sKey').value.trim();
+  S.region = $('sRegion').value.trim().toLowerCase().replace(/\s+/g, '') || 'eastus';
+  S.voice = $('sVoice').value;
+  setFollow($('sFollow').checked);
+  saveS();
+}
+$('setBtn').addEventListener('click', () => openSettings());
+$('sSave').addEventListener('click', () => { const vOld = S.voice; readSettings(); $('dSet').close(); if (vOld !== S.voice && cur) { meta(); } renderLib(); });
+$('sTest').addEventListener('click', async () => {
+  const t = $('tau');
+  t.src = SILENT; const u = t.play(); if (u) u.catch(() => {}); // unlocks sound on iPhone while we wait for Azure
+  readSettings();
+  if (!S.key) { openSettings('Paste your key first.'); return; }
+  $('sTest').textContent = 'Loading…';
+  try {
+    const b = await synth(ssml([{ text: "Hello. This is how I'll sound reading your chapters back to you." }], S.voice));
+    addUsage(64);
+    t.src = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }));
+    t.play().catch(() => {});
+    openSettings('');
+  } catch (e) { openSettings(e.message); }
+  $('sTest').textContent = 'Test this voice';
+});
+$('sClear').addEventListener('click', async () => {
+  if (!confirm('Delete all saved audio? Your chapters stay. Audio will be rebuilt (using free characters) next time you play them.')) return;
+  try { await clearStore('audio'); const chs = await getAll('chapters'); for (const c of chs) { delete c.audioHash; await put('chapters', c); } } catch (e) {}
+  $('dSet').close(); renderLib();
+});
+
+/* ---------- start ---------- */
+setSpeed(S.speed || 1);
+setFollow(S.follow !== false);
+slpLabel();
+show('lib');
+if (!S.key) setTimeout(() => openSettings('Welcome! Paste your Azure Speech key and region to get started.'), 300);
+}
+</script>
+</body>
+</html>
